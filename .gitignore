@@ -1,0 +1,39 @@
+# Python virtual environment
+.venv/
+venv/
+env/
+ENV/
+bin/
+lib/
+include/
+pip-selfcheck.json
+
+# Python bytecode / cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Database
+chat.db
+chat.db-journal
+chat.db-wal
+
+# User uploads / voice messages
+# Ignore the files inside but keep the directories
+static/uploads/*
+!static/uploads/.gitkeep
+static/voice_messages/*
+!static/voice_messages/.gitkeep
+
+# VS Code settings / workspace files
+.vscode/.history/
+.vscode/*.log
+# (Optionally uncomment below to ignore VS Code completely)
+# .vscode/
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store

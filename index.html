@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Pulse Chat</title>
+  <style>
+    :root {
+      --bg: #0b141a;
+      --panel: #111b21;
+      --panel-2: #202c33;
+      --border: #2a3942;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --accent: #25d366;
+      --danger: #ef5350;
+      --bubble-me: #005c4b;
+      --bubble-other: #202c33;
+      --badge: #25d366;
+      --shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+    body.light {
+      --bg: #f0f2f5;
+      --panel: #ffffff;
+      --panel-2: #f7f8fa;
+      --border: #dfe3e8;
+      --text: #111827;
+      --muted: #667781;
+      --accent: #0d9f6e;
+      --danger: #d63f3f;
+      --bubble-me: #d9fdd3;
+      --bubble-other: #ffffff;
+      --badge: #00a884;
+      --shadow: 0 10px 24px rgba(16, 24, 40, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: "Segoe UI", "Inter", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button, input {
+      font: inherit;
+      border-radius: 10px;
+    }
+    button {
+      cursor: pointer;
+      border: 0;
+      padding: 9px 12px;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.danger {
+      background: var(--danger);
+    }
+    input {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 10px 12px;
+      outline: none;
+    }
+    .auth-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      display: grid;
+      place-items: center;
+      background: rgba(3, 8, 14, 0.72);
+    }
+    .auth-card {
+      width: min(460px, 92vw);
+      display: grid;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+    }
+    .auth-row {
+      display: flex;
+      gap: 8px;
+    }
+    .auth-row > input {
+      flex: 1;
+    }
+    .app {
+      height: 100%;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+    }
+    .sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+      display: grid;
+      grid-template-rows: auto auto auto 1fr auto;
+      gap: 10px;
+      padding: 12px;
+      min-height: 0;
+    }
+    .profile {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .profile h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+    .small {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chat-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chat-list {
+      min-height: 0;
+      overflow-y: auto;
+      display: grid;
+      align-content: start;
+      gap: 6px;
+      padding-right: 2px;
+    }
+    .chat-item {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: left;
+      background: var(--panel-2);
+      color: inherit;
+    }
+    .chat-item.active {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+    .chat-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+    .chat-sub {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .badge {
+      min-width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      padding: 0 7px;
+      display: grid;
+      place-items: center;
+      background: var(--badge);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .main {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto 1fr auto auto;
+      background: var(--bg);
+    }
+    .header {
+      padding: 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-title {
+      display: grid;
+      gap: 2px;
+    }
+    .messages {
+      min-height: 0;
+      overflow-y: auto;
+      display: grid;
+      gap: 8px;
+      align-content: start;
+      padding: 14px;
+      background-image:
+        radial-gradient(circle at 20px 20px, rgba(37, 211, 102, 0.04), transparent 50%),
+        radial-gradient(circle at 60px 100px, rgba(37, 211, 102, 0.03), transparent 45%);
+    }
+    .msg-wrap {
+      display: grid;
+      gap: 4px;
+      justify-items: start;
+    }
+    .msg-wrap.me {
+      justify-items: end;
+    }
+    .msg {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      max-width: min(72%, 780px);
+      background: var(--bubble-other);
+      color: var(--text);
+      box-shadow: var(--shadow);
+      text-align: left;
+      position: relative;
+    }
+    .msg.me {
+      background: var(--bubble-me);
+      border-color: color-mix(in srgb, var(--bubble-me) 55%, var(--border));
+    }
+    .msg.selected {
+      outline: 2px solid color-mix(in srgb, var(--accent) 70%, white 10%);
+      outline-offset: 1px;
+    }
+    .msg-meta {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+    .msg img {
+      max-width: 240px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .typing {
+      min-height: 20px;
+      padding: 0 14px 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .composer {
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      padding: 10px;
+      display: grid;
+      gap: 8px;
+    }
+    .composer-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #messageInput {
+      flex: 1;
+      min-width: 220px;
+    }
+    .system-log {
+      max-height: 100px;
+      overflow-y: auto;
+      border-top: 1px dashed var(--border);
+      padding-top: 6px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .call-panel {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      width: 320px;
+      z-index: 1000;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .call-panel.voice-active {
+      width: 320px;
+      height: 340px;
+      background: #111b21;
+    }
+    .call-panel.video-active {
+      width: 440px;
+      height: 380px;
+      background: #111b21;
+    }
+    @media (max-width: 600px) {
+      .call-panel.video-active, .call-panel.voice-active {
+        width: calc(100% - 20px);
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+      }
+    }
+    .call-panel.minimized {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      background: var(--accent);
+      border-color: transparent;
+      user-select: none;
+    }
+    .call-panel.minimized.active-call {
+      background: var(--accent);
+    }
+    .call-panel.minimized.active-call-danger {
+      background: var(--danger);
+    }
+    .call-panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .call-panel-content {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 100%;
+    }
+    .call-panel.minimized .call-panel-content,
+    .call-panel.minimized .call-panel-header {
+      display: none;
+    }
+    .call-panel-icon {
+      display: none;
+      font-size: 24px;
+      color: #fff;
+    }
+    .call-panel.minimized .call-panel-icon {
+      display: block;
+    }
+    .video-container-pip {
+      position: relative;
+      width: 100%;
+      height: 220px;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    #remoteVideo {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+      border: none;
+    }
+    #localVideo {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 80px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1.5px solid #fff;
+      z-index: 10;
+      background: #111b21;
+    }
+    .avatar-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+    .pulse-ring {
+      display: none;
+    }
+    .call-control-btn {
+      background: #2a3942;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .call-control-btn:hover {
+      background: #3c505c;
+    }
+    .call-control-btn.active {
+      background: var(--danger) !important;
+    }
+    .call-control-btn.secondary-toggle {
+      background: #374151;
+    }
+    .call-control-btn.secondary-toggle.off {
+      background: var(--danger) !important;
+    }
+    .call-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(2, 8, 13, 0.72);
+      display: none;
+      place-items: center;
+      padding: 14px;
+    }
+    .call-modal.show {
+      display: grid;
+    }
+    .call-card {
+      width: min(420px, 94vw);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      padding: 14px;
+      display: grid;
+      gap: 10px;
+    }
+    @media (max-width: 900px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+      .sidebar {
+        display: none;
+      }
+      .sidebar.show-mobile {
+        display: grid;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+      }
+      .msg {
+        max-width: 88%;
+      }
+      .video-grid {
+        grid-template-columns: 1fr;
+      }
+      .call-panel {
+        left: 10px;
+        right: 10px;
+        width: auto;
+      }
+      #toggleSidebarBtn, #closeSidebarBtn {
+        display: inline-block !important;
+      }
+    }
+
+    .msg-select-badge {
+      display: none;
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      background: var(--badge);
+      color: #fff;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      place-items: center;
+      font-size: 11px;
+      font-weight: bold;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+      border: 1.5px solid var(--panel);
+      z-index: 5;
+    }
+    .msg.selected .msg-select-badge {
+      display: grid;
+    }
+    #toggleSidebarBtn, #closeSidebarBtn {
+      display: none;
+    }
+    #voiceBtn.recording {
+      background: var(--danger) !important;
+      color: white !important;
+    }
+    .voice-preview {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--panel-2);
+      padding: 8px;
+    }
+    .voice-preview audio {
+      flex: 1;
+      min-width: 160px;
+      max-width: 100%;
+    }
+    .voice-preview-meta {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 46px;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .composer-row {
+        gap: 6px;
+      }
+      .composer-row button {
+        padding: 6px 10px;
+        font-size: 13px;
+        border-radius: 8px;
+      }
+      .composer-row input {
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      .voice-preview {
+        flex-wrap: wrap;
+      }
+    }
+
+    /* Message Options Modal */
+    .msg-options-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1200;
+      background: rgba(3, 8, 14, 0.65);
+      display: none;
+      place-items: center;
+      padding: 14px;
+    }
+    .msg-options-modal.show {
+      display: grid;
+    }
+    .msg-options-card {
+      width: min(320px, 90vw);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg-options-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg-options-actions button {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <section id="authOverlay" class="auth-overlay">
+    <div class="auth-card">
+      <h2 style="margin:0;">Pulse Chat</h2>
+      <p class="small" style="margin:0;">Sign up or log in to continue.</p>
+      <div class="auth-row">
+        <input id="usernameInput" placeholder="Username" />
+        <input id="passwordInput" type="password" placeholder="Password" />
+      </div>
+      <div class="auth-row">
+        <button id="signupBtn" type="button">Sign Up</button>
+        <button id="loginBtn" type="button">Login</button>
+      </div>
+      <small id="authStatus" class="small">Tip: create users A, B, C, D, E to test private visibility.</small>
+    </div>
+  </section>
+
+  <main class="app">
+    <aside id="sidebar" class="sidebar">
+      <section class="profile">
+        <div>
+          <h3 id="profileName">Not logged in</h3>
+          <div id="profileState" class="small">Offline</div>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center;">
+          <button id="themeBtn" type="button" class="secondary" title="Toggle theme">🌙</button>
+          <button id="closeSidebarBtn" type="button" class="secondary" title="Close Sidebar">✕</button>
+        </div>
+      </section>
+      <input id="chatSearchInput" placeholder="Search users/chats..." />
+      <div style="display: flex; gap: 6px; padding: 0 4px 6px;">
+        <button id="tabChatsBtn" type="button" style="flex: 1; padding: 8px; font-size: 13px; background: var(--accent); color: #fff;">Chats</button>
+        <button id="tabCallsBtn" type="button" class="secondary" style="flex: 1; padding: 8px; font-size: 13px;">Calls</button>
+      </div>
+      <section id="chatActionsSection" class="chat-actions">
+        <button id="newDirectBtn" type="button" class="secondary">New Chat</button>
+        <button id="newGroupBtn" type="button" class="secondary">New Group</button>
+      </section>
+      <section id="chatList" class="chat-list"></section>
+      <section id="callList" class="chat-list" style="display: none;"></section>
+      <button id="logoutBtn" type="button" class="danger">Logout</button>
+    </aside>
+
+    <section class="main">
+      <header class="header">
+        <div class="header-title">
+          <strong id="chatTitle">Select a chat</strong>
+          <small id="chatPresence" class="small">No conversation selected</small>
+        </div>
+        <div class="chat-actions">
+          <button id="voiceCallBtn" type="button" class="secondary">📞 Call</button>
+          <button id="videoCallBtn" type="button" class="secondary">📹 Video Call</button>
+          <button id="searchInChatBtn" type="button" class="secondary">Search Msg</button>
+          <button id="toggleSidebarBtn" type="button" class="secondary">☰ Chats</button>
+        </div>
+      </header>
+
+      <section id="messages" class="messages"></section>
+      <section id="typingIndicator" class="typing"></section>
+
+      <footer class="composer">
+        <div class="composer-row">
+          <input id="messageInput" placeholder="Type a message..." />
+          <button id="emojiBtn" type="button" class="secondary">😊</button>
+          <button id="sendBtn" type="button">Send</button>
+        </div>
+        <div class="composer-row">
+          <input id="fileInput" type="file" style="display: none;" />
+          <button id="uploadBtn" type="button" class="secondary">📎 File</button>
+          <button id="voiceBtn" type="button" class="secondary">Voice</button>
+          <button id="editMsgBtn" type="button" class="secondary">Edit</button>
+          <button id="deleteForMeBtn" type="button" class="secondary">Delete for Me</button>
+          <button id="deleteForEveryoneBtn" type="button" class="danger">Delete for Everyone</button>
+        </div>
+        <div id="voicePreviewBar" class="voice-preview">
+          <span id="voicePreviewMeta" class="voice-preview-meta">00:00</span>
+          <audio id="voicePreviewAudio" controls preload="metadata" playsinline webkit-playsinline></audio>
+          <button id="voicePreviewDeleteBtn" type="button" class="secondary">Delete</button>
+          <button id="voicePreviewSendBtn" type="button">Send</button>
+        </div>
+        <section id="systemLog" class="system-log"></section>
+      </footer>
+    </section>
+  </main>
+
+  <section id="incomingCallModal" class="call-modal">
+    <div class="call-card" style="text-align: center; gap: 14px; padding: 24px;">
+      <div id="incomingCallAvatar" style="width: 70px; height: 70px; border-radius: 50%; background: var(--accent); color: white; display: grid; place-items: center; font-size: 28px; font-weight: bold; margin: 0 auto;">C</div>
+      <h3 id="incomingCallTitle" style="margin:0;">Incoming call</h3>
+      <p id="incomingCallText" class="small" style="margin:0; font-size: 14px; color: var(--muted);"></p>
+      <div style="display: flex; gap: 16px; justify-content: center; margin-top: 10px;">
+        <button id="rejectCallBtn" type="button" class="danger" style="border-radius: 50%; width: 50px; height: 50px; display: grid; place-items: center; padding: 0; font-size: 20px;" title="Reject Call">📞</button>
+        <button id="acceptCallBtn" type="button" style="background: var(--accent); border-radius: 50%; width: 50px; height: 50px; display: grid; place-items: center; padding: 0; font-size: 20px;" title="Accept Call">📞</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="callPanel" class="call-panel minimized">
+    <!-- Minimized Icon -->
+    <div class="call-panel-icon">📞</div>
+
+    <!-- Header -->
+    <div class="call-panel-header">
+      <strong style="margin:0; font-size:14px;" id="callPanelTitle">📞 Call Panel</strong>
+      <button id="toggleCallPanelBtn" type="button" class="secondary" style="padding: 2px 6px; font-size: 11px;" title="Minimize Call Panel">🗕</button>
+    </div>
+
+    <!-- Content -->
+    <div class="call-panel-content">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 6px;">
+        <span id="callState" class="small" style="font-weight: 500;">No active call</span>
+        <span id="callTimer" class="small" style="background: var(--panel-2); padding: 2px 8px; border-radius: 12px; font-weight: bold;">00:00</span>
+      </div>
+      
+      <!-- Video Call Container -->
+      <div id="videoGrid" class="video-container-pip">
+        <video id="localVideo" autoplay playsinline muted></video>
+        <video id="remoteVideo" autoplay playsinline></video>
+      </div>
+
+      <!-- Voice Call UI container -->
+      <div id="voiceCallUi" style="display: none; flex-direction: column; align-items: center; justify-content: center; padding: 20px 0; gap: 16px;">
+        <div class="avatar-container" style="position: relative; width: 100px; height: 100px;">
+          <div class="pulse-ring ring-1"></div>
+          <div class="pulse-ring ring-2"></div>
+          <div id="voiceCallAvatar" style="width: 100px; height: 100px; border-radius: 50%; background: var(--panel-2); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: bold; color: var(--accent); border: 2px solid var(--accent); z-index: 2; position: relative;">U</div>
+        </div>
+      </div>
+
+      <!-- Remote audio (voice calls) — playsinline required for iOS -->
+      <audio id="remoteAudio" autoplay playsinline webkit-playsinline></audio>
+
+      <!-- Controls bar -->
+      <div id="callControls" style="display: flex; justify-content: center; gap: 12px; margin-top: auto; padding-top: 10px;">
+        <button id="btnToggleMic" type="button" class="call-control-btn" title="Mute/Unmute Mic">🎙️</button>
+        <button id="btnToggleVideo" type="button" class="call-control-btn" title="Camera On/Off">📷</button>
+        <button id="btnToggleSpeaker" type="button" class="call-control-btn" title="Speaker On/Off">🔊</button>
+        <button id="btnToggleFullscreen" type="button" class="call-control-btn" title="Toggle Fullscreen">⛶</button>
+        <button id="endCallBtn" type="button" class="danger" style="border-radius: 50%; width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; padding: 0; font-size: 18px;" title="End Call">📞</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Permission Request Modal (mobile mic/camera) -->
+  <section id="permissionModal" class="call-modal">
+    <div class="call-card">
+      <h3 id="permissionModalTitle" style="margin:0;">Microphone Required</h3>
+      <p id="permissionModalBody" class="small" style="margin:8px 0 0;"></p>
+      <div style="display:flex; gap:10px; margin-top:14px;">
+        <button id="permissionCancelBtn" type="button" class="secondary" style="flex:1;">Cancel</button>
+        <button id="permissionRetryBtn" type="button" style="flex:1;">Allow & Retry</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Message Options Modal -->
+  <section id="msgOptionsModal" class="msg-options-modal">
+    <div class="msg-options-card">
+      <h4 style="margin: 0 0 6px 0; font-size: 15px;">Message Options</h4>
+      <div class="msg-options-actions">
+        <button id="optCopyBtn" type="button" class="secondary">📋 Copy Text</button>
+        <button id="optDeleteMeBtn" type="button" class="secondary">🗑️ Delete for Me</button>
+        <button id="optDeleteEveryoneBtn" type="button" class="danger">🗑️ Delete for Everyone</button>
+      </div>
+      <button id="closeMsgOptionsBtn" type="button" class="secondary" style="margin-top: 4px; width: 100%;">Cancel</button>
+    </div>
+  </section>
+
+  <script src="/static/call-media.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
+
